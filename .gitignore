@@ -10,6 +10,7 @@ GomokuClient/GomokuClient/x64/
 /GomokuClient/GomokuClient/x64/Debug
 /GomokuClient/x64
 bin/FlexMatch/GomokuServer/vc_redist.x64.exe
+bin/Classic/server/vc_redist.x64.exe
 
 
 # Local

@@ -24,10 +24,20 @@
 #include <aws/core/Aws.h>
 #include <thread>
 
+static std::string GetExecutableDirectory()
+{
+	char path[MAX_PATH] = {};
+	DWORD length = GetModuleFileNameA(NULL, path, MAX_PATH);
+	std::string fullPath(path, length);
+	size_t pos = fullPath.find_last_of("\\/");
+	return pos == std::string::npos ? std::string(".") : fullPath.substr(0, pos);
+}
+
 int main(int argc, char* argv[])
 {
 	try
 	{
+		GConsoleLog.reset(new ConsoleLog("C:\\game\\serverOut.log"));
 		Aws::SDKOptions options;
 		Aws::InitAPI(options);
 
@@ -38,10 +48,15 @@ int main(int argc, char* argv[])
 		/// for dump on crash
 		SetUnhandledExceptionFilter(ExceptionFilter);
 
-		INIReader iniReader("config.ini");
+		// GameLift may launch with the build root as CWD, so load config.ini next to the exe.
+		const std::string configPath = GetExecutableDirectory() + "\\config.ini";
+		char cwd[MAX_PATH] = {};
+		GetCurrentDirectoryA(MAX_PATH, cwd);
+		GConsoleLog->PrintOut(true, "CWD: %s\nConfig: %s\n", cwd, configPath.c_str());
+		INIReader iniReader(configPath);
 		if (iniReader.ParseError() < 0)
 		{
-			std::cout << "config.ini not found\n";
+			GConsoleLog->PrintOut(true, "config.ini not found: %s\n", configPath.c_str());
 			return 0;
 		}
 
@@ -50,8 +65,6 @@ int main(int argc, char* argv[])
 		/// command-line override for local testing
 		if (argc >= 2)
 			portNum = atoi(argv[1]);
-
-		GConsoleLog.reset(new ConsoleLog("C:\\game\\serverOut.log"));
 
 		/// GameLift
 		GGameLiftManager.reset(new GameLiftManager);

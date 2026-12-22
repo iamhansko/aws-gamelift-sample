@@ -20,6 +20,14 @@
 #include "MatchController.h"
 #include "INIReader.h"
 
+static std::string GetExecutableDirectory()
+{
+    char path[MAX_PATH] = {};
+    DWORD length = GetModuleFileNameA(NULL, path, MAX_PATH);
+    std::string fullPath(path, length);
+    size_t pos = fullPath.find_last_of("\\/");
+    return pos == std::string::npos ? std::string(".") : fullPath.substr(0, pos);
+}
 
 int main(int argc, char* argv[])
 {
@@ -27,6 +35,8 @@ int main(int argc, char* argv[])
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0)
         return -1;
 
+    // Load config.ini next to the executable regardless of the caller's working directory.
+    SetCurrentDirectoryA(GetExecutableDirectory().c_str());
     INIReader iniReader("config.ini");
     if (iniReader.ParseError() < 0)
     {
