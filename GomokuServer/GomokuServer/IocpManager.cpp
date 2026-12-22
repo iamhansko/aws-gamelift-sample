@@ -86,14 +86,22 @@ bool IocpManager::StartIoThreads()
 
 void IocpManager::StartAccept()
 {
-	CRASH_ASSERT(LThreadType == THREAD_MAIN);
+	// Keep this as a runtime check instead of CRASH_ASSERT. With MSVC v143 + LTCG,
+	// the assert's failure block was emitted in the accept loop's fall-through path.
+	if (LThreadType != THREAD_MAIN)
+	{
+		GConsoleLog->PrintOut(true, "[FATAL] StartAccept called on wrong thread type: %d\n", LThreadType);
+		return;
+	}
+	GConsoleLog->PrintOut(true, "[DEBUG] StartAccept entered\n");
 
 	/// listen
 	if (SOCKET_ERROR == listen(mListenSocket, SOMAXCONN))
 	{
-		GConsoleLog->PrintOut(true, "[DEBUG] listen error\n");
+		GConsoleLog->PrintOut(true, "[DEBUG] listen error: %d\n", GetLastError());
 		return;
 	}
+	GConsoleLog->PrintOut(true, "[DEBUG] listen success\n");
 		
 	/// accept loop
 	while (true)
@@ -101,9 +109,10 @@ void IocpManager::StartAccept()
 		SOCKET acceptedSock = accept(mListenSocket, NULL, NULL);
 		if (acceptedSock == INVALID_SOCKET)
 		{
-			GConsoleLog->PrintOut(true, "accept: invalid socket\n");
+			GConsoleLog->PrintOut(true, "accept: invalid socket: %d\n", GetLastError());
 			continue;
 		}
+		GConsoleLog->PrintOut(true, "[DEBUG] accepted a socket\n");
 
 		/// accepting a new player session 
 		auto newSession = std::make_shared<PlayerSession>(acceptedSock);

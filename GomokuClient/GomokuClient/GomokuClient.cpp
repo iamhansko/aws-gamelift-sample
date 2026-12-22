@@ -44,12 +44,17 @@ int main(int argc, char* argv[])
         playerName = std::string(argv[1]);
         playerPass = std::string(argv[2]);
     }
+    const bool autoMatch = (argc >= 4 && std::string(argv[3]) == "--automatch");
 
     GGuiController.reset(new GUIController(playerName.c_str(), playerPass.c_str()));
     GMatchMaker.reset(new MatchController(matchApiEndpoint));
     GGameServer.reset(new NetController);
 
     GGuiController->Initialize(&argc, argv);
+    if (autoMatch)
+    {
+        GMatchMaker->RequestMatch();
+    }
     GGuiController->DoEventLoop();
 
     WSACleanup();

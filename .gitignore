@@ -1,6 +1,8 @@
 GomokuMatchMaker/packages/
 GomokuServer/packages/
+GomokuServer/GomokuServer/x64/
 GomokuClient/packages/
+GomokuClient/GomokuClient/x64/
 *.db
 *.iobj
 *.ipdb
@@ -9,3 +11,7 @@ GomokuClient/packages/
 /GomokuClient/x64
 bin/FlexMatch/GomokuServer/vc_redist.x64.exe
 
+
+# Local
+.aws/
+.kiro/

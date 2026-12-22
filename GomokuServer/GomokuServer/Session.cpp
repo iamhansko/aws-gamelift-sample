@@ -17,7 +17,12 @@ Session::Session(SOCKET sock, size_t sendBufSize, size_t recvBufSize)
 
 bool Session::OnConnect()
 {
-	CRASH_ASSERT(LThreadType == THREAD_MAIN);
+	// Runtime check instead of CRASH_ASSERT for the same MSVC v143/LTCG reason as StartAccept.
+	if (LThreadType != THREAD_MAIN)
+	{
+		GConsoleLog->PrintOut(true, "[FATAL] Session::OnConnect called on wrong thread type: %d\n", LThreadType);
+		return false;
+	}
 
 	int addrlen = sizeof(mClientAddr);
 	getpeername(mSocket, (SOCKADDR*)&mClientAddr, &addrlen);

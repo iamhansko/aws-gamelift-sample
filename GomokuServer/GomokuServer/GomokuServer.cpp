@@ -22,8 +22,7 @@
 #include "INIReader.h"
 
 #include <aws/core/Aws.h>
-
-#define GAMELIFT_USE_STD
+#include <thread>
 
 int main(int argc, char* argv[])
 {
@@ -33,9 +32,6 @@ int main(int argc, char* argv[])
 		Aws::InitAPI(options);
 
 		int portNum = 0;
-		/// listen port override rather than dynamic port by OS
-		if (argc >= 2)
-			portNum = atoi(argv[1]);
 
 		LThreadType = THREAD_MAIN;
 
@@ -48,6 +44,12 @@ int main(int argc, char* argv[])
 			std::cout << "config.ini not found\n";
 			return 0;
 		}
+
+		/// GameLift fleet opens the configured port range. Use a fixed port from config.ini by default.
+		portNum = iniReader.GetInteger("config", "GAME_PORT", 49152);
+		/// command-line override for local testing
+		if (argc >= 2)
+			portNum = atoi(argv[1]);
 
 		GConsoleLog.reset(new ConsoleLog("C:\\game\\serverOut.log"));
 
@@ -77,6 +79,15 @@ int main(int argc, char* argv[])
 
 		GConsoleLog->PrintOut(true, "Start Server\n");
 
+		std::thread([]()
+		{
+			while (true)
+			{
+				GConsoleLog->PrintOut(true, "[HEARTBEAT] alive\n");
+				Sleep(5000);
+			}
+		}).detach();
+
 		GIocpManager->StartAccept(); ///< block here...
 
 		GConsoleLog->PrintOut(true, "Accept Done\n");
@@ -89,6 +100,8 @@ int main(int argc, char* argv[])
 		GConsoleLog->PrintOut(true, "End Server\n");
 
 		Aws::ShutdownAPI(options);
+
+		GConsoleLog->PrintOut(true, "Main: returning 0\n");
 
 		return 0;
 	}

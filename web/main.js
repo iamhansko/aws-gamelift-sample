@@ -45,7 +45,7 @@ var _table_ = document.createElement('table'),
 
 
 
-$.get("https://niop6gw2v0.execute-api.us-east-1.amazonaws.com/prod/ranking", function(data, status)
+$.get("https://l7c8oxynii.execute-api.ap-northeast-2.amazonaws.com/prod/rank", function(data, status)
 	{ 
 		document.getElementById('board').innerHTML = '';
 		document.getElementById('board').appendChild(buildHtmlTable(data));

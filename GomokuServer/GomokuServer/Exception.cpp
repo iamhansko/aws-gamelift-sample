@@ -16,14 +16,7 @@ void MakeDump(EXCEPTION_POINTERS* e)
 	GetSystemTime(&stTime);
 	StringCbPrintf(tszFileName,
 		_countof(tszFileName),
-		_T("logs\\%s_%4d%02d%02d_%02d%02d%02d.dmp"),
-		_T("GomokuGameServer"),
-		stTime.wYear,
-		stTime.wMonth,
-		stTime.wDay,
-		stTime.wHour,
-		stTime.wMinute,
-		stTime.wSecond);
+		_T("C:\\game\\crash.dmp"));
 
 	HANDLE hFile = CreateFile(tszFileName, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
 	if (hFile == INVALID_HANDLE_VALUE)
@@ -52,8 +45,58 @@ void MakeDump(EXCEPTION_POINTERS* e)
 }
 
 
+static void LogStackTrace(EXCEPTION_POINTERS* exceptionInfo, FILE* file)
+{
+	HANDLE process = GetCurrentProcess();
+	HANDLE thread = GetCurrentThread();
+	SymInitialize(process, "C:\\game", TRUE);
+	SymSetOptions(SYMOPT_DEFERRED_LOADS | SYMOPT_UNDNAME | SYMOPT_LOAD_LINES);
+	CONTEXT context = *exceptionInfo->ContextRecord;
+	STACKFRAME64 frame = {};
+	DWORD machine = IMAGE_FILE_MACHINE_AMD64;
+	frame.AddrPC.Offset = context.Rip;
+	frame.AddrPC.Mode = AddrModeFlat;
+	frame.AddrFrame.Offset = context.Rbp;
+	frame.AddrFrame.Mode = AddrModeFlat;
+	frame.AddrStack.Offset = context.Rsp;
+	frame.AddrStack.Mode = AddrModeFlat;
+	char symbolBuffer[sizeof(SYMBOL_INFO) + MAX_SYM_NAME * sizeof(TCHAR)];
+	for (int i = 0; i < 64; ++i)
+	{
+		if (!StackWalk64(machine, process, thread, &frame, &context, NULL,
+			SymFunctionTableAccess64, SymGetModuleBase64, NULL))
+			break;
+		if (frame.AddrPC.Offset == 0)
+			break;
+		SYMBOL_INFO* symbol = reinterpret_cast<SYMBOL_INFO*>(symbolBuffer);
+		symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+		symbol->MaxNameLen = MAX_SYM_NAME;
+		DWORD64 displacement = 0;
+		const char* symbolName = "(unknown)";
+		if (SymFromAddr(process, frame.AddrPC.Offset, &displacement, symbol))
+			symbolName = symbol->Name;
+		IMAGEHLP_MODULE64 module = {};
+		module.SizeOfStruct = sizeof(module);
+		const char* moduleName = SymGetModuleInfo64(process, frame.AddrPC.Offset, &module)
+			? module.ModuleName : "?";
+		fprintf(file, "  %s!%s + 0x%llX [0x%llX]\n", moduleName, symbolName,
+			static_cast<unsigned long long>(displacement),
+			static_cast<unsigned long long>(frame.AddrPC.Offset));
+	}
+	SymCleanup(process);
+}
+
 LONG WINAPI ExceptionFilter(EXCEPTION_POINTERS* exceptionInfo)
 {
+	FILE* crashFile = nullptr;
+	if (0 == fopen_s(&crashFile, "C:\\game\\crash.log", "a") && crashFile)
+	{
+		fprintf(crashFile, "Unhandled exception code: 0x%08X\n",
+			exceptionInfo && exceptionInfo->ExceptionRecord ? exceptionInfo->ExceptionRecord->ExceptionCode : 0);
+		if (exceptionInfo)
+			LogStackTrace(exceptionInfo, crashFile);
+		fclose(crashFile);
+	}
 	if ( IsDebuggerPresent() )
 		return EXCEPTION_CONTINUE_SEARCH ;
 

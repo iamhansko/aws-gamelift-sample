@@ -42,6 +42,12 @@ std::string ws2s(const std::wstring& wstr)
     std::wstring_convert<std::codecvt_utf8<wchar_t>, wchar_t> converter;
     return converter.to_bytes(wstr);
 }
+std::string GetJsonString(const json::value& value, const wchar_t* field)
+{
+    if (!value.is_object() || !value.has_field(field) || !value.at(field).is_string())
+        return "";
+    return ws2s(value.at(field).as_string());
+}
 
 
 void MatchController::RequestMatch()
@@ -63,17 +69,16 @@ void MatchController::RequestMatch()
         if (response.status_code() == status_codes::OK)
         {
             json::value jsonValue = response.extract_json().get();
-
-            mMatchStarted = true;
-
-            mMatchTicketId = ws2s(jsonValue[L"TicketId"].serialize());
-
-            mMatchTicketId.erase(0, 1);
-            mMatchTicketId.erase(mMatchTicketId.size() - 1);
-
-            GGuiController->OnMatchWait(true);
-
-            return true;
+            std::string ticketId = GetJsonString(jsonValue, L"TicketId");
+            if (!ticketId.empty() && ticketId != "AuthError" && ticketId != "MatchError")
+            {
+                mMatchStarted = true;
+                mMatchTicketId = ticketId;
+                GGuiController->OnMatchWait(true);
+                return true;
+            }
+            GGuiController->OnMatchWait(false);
+            return false;
         }
 
         GGuiController->OnMatchWait(false);
@@ -114,12 +119,12 @@ bool MatchController::CheckMatchStatus()
         if (response.status_code() == status_codes::OK)
         {
             json::value jsonValue = response.extract_json().get();
+            std::string ipAddr = GetJsonString(jsonValue, L"IpAddress");
+            std::string psessId = GetJsonString(jsonValue, L"PlayerSessionId");
+            int port = (jsonValue.is_object() && jsonValue.has_field(L"Port") && jsonValue.at(L"Port").is_integer())
+                ? jsonValue.at(L"Port").as_integer() : 0;
 
-            std::string ipAddr = ws2s(jsonValue[L"IpAddress"].as_string());
-            std::string psessId = ws2s(jsonValue[L"PlayerSessionId"].as_string());
-            int port = jsonValue[L"Port"].as_integer();
-
-            if (port > 0)
+            if (port > 0 && !ipAddr.empty() && !psessId.empty())
             {
                 completed = true;
                 if (GGameServer->Connect(ipAddr, port))

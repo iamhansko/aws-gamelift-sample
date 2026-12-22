@@ -15,7 +15,6 @@ def lambda_handler(event, context):
     response = { 'IpAddress': '', 'PlayerSessionId': '', 'Port': 0 }
     try:
         match_response = ddb_table.get_item(
-            TableName='GomokuPlayerInfo',
             Key={
                 'PlayerName': player_name
             })
@@ -29,7 +28,6 @@ def lambda_handler(event, context):
                 
                 connection_update = { 'IpAddress': connection_info['IpAddress'], 'Port': connection_info['Port'], 'PlayerSessionId': connection_info['PlayerSessionId'], 'timestamp': int(time.time()), 'status': 'complete' }
                 ddb_table.update_item(
-                    TableName="GomokuPlayerInfo",
                     Key={ 'PlayerName' : player_name }, 
                     UpdateExpression="set ConnectionInfo = :connection_update",
                     ExpressionAttributeValues={
