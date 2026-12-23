@@ -3,15 +3,13 @@ GomokuServer/packages/
 GomokuServer/GomokuServer/x64/
 GomokuClient/packages/
 GomokuClient/GomokuClient/x64/
+GomokuClient/x64
+bin/FlexMatch/GomokuServer/vc_redist.x64.exe
+bin/Classic/server/vc_redist.x64.exe
 *.db
 *.iobj
 *.ipdb
 *.opendb
-/GomokuClient/GomokuClient/x64/Debug
-/GomokuClient/x64
-bin/FlexMatch/GomokuServer/vc_redist.x64.exe
-bin/Classic/server/vc_redist.x64.exe
-
 
 # Local
 .aws/
